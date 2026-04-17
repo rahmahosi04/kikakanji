@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KIKA KANJI N5 - Pro Edition</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700&family=Nunito:wght@400;600;800&display=swap');
+        
+        :root {
+            --kika-bg: #ffeef2; 
+            --kika-text: #4a332d; 
+            --kika-card-bg: #ffffff;
+            --kika-card-border: #4a332d;
+            --kika-accent: #ffb6c1; 
+            --kika-shadow: #4a332d;
+            --kika-muted: #6b4c44;
+        }
+
+        /* Dark Mode Override */
+        body.dark {
+            --kika-bg: #1a100f;
+            --kika-text: #ffffff;
+            --kika-card-bg: #2d1b18;
+            --kika-card-border: #ffb6c1;
+            --kika-accent: #d48491;
+            --kika-shadow: #000000;
+            --kika-muted: #ffdae0;
+        }
+
+        body {
+            font-family: 'Nunito', sans-serif;
+            background-color: var(--kika-bg);
+            color: var(--kika-text);
+            transition: all 0.3s ease;
+            overflow-x: hidden;
+        }
+
+        .kanji-font { font-family: 'Noto Sans JP', sans-serif; }
+
+        .kika-card {
+            background-color: var(--kika-card-bg);
+            border: 3px solid var(--kika-card-border);
+            border-radius: 1.5rem;
+            box-shadow: 6px 6px 0px var(--kika-shadow);
+            color: var(--kika-text);
+        }
+
+        .kika-btn {
+            border: 3px solid var(--kika-card-border);
+            box-shadow: 4px 4px 0px var(--kika-shadow);
+            transition: all 0.1s;
+            font-weight: 800;
+            color: var(--kika-text);
+        }
+
+        .kika-btn:active {
+            transform: translate(2px, 2px);
+            box-shadow: 2px 2px 0px var(--kika-shadow);
+        }
+
+        .pink-card { background-color: var(--kika-accent); }
+        .white-card { background-color: var(--kika-card-bg); }
+
+        /* Flashcard Flip Animation */
+        .flip-card {
+            background-color: transparent;
+            perspective: 1000px;
+            height: 300px;
+        }
+        .flip-card-inner {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            text-align: center;
+            transition: transform 0.6s;
+            transform-style: preserve-3d;
+            cursor: pointer;
+        }
+        .flip-card.flipped .flip-card-inner {
+            transform: rotateY(180deg);
+        }
+        .flip-card-front, .flip-card-back {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            -webkit-backface-visibility: hidden;
+            backface-visibility: hidden;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            border: 4px solid var(--kika-card-border);
+            border-radius: 2rem;
+            box-shadow: 8px 8px 0px var(--kika-shadow);
+        }
+        .flip-card-front {
+            background-color: var(--kika-card-bg);
+            color: var(--kika-text);
+        }
+        .flip-card-back {
+            background-color: var(--kika-accent);
+            color: #4a332d; /* Always dark on pink for contrast */
+            transform: rotateY(180deg);
+        }
+        body.dark .flip-card-back {
+            color: #1a100f;
+        }
+
+        @keyframes pop {
+            0% { transform: scale(0.5); opacity: 0; }
+            50% { transform: scale(1.1); opacity: 1; }
+            100% { transform: scale(1); opacity: 0; }
+        }
+        .feedback-pop {
+            position: fixed;
+            top: 40%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 1000;
+            pointer-events: none;
+            animation: pop 0.8s forwards;
+            color: white;
+        }
+
+        .text-muted {
+            color: var(--kika-muted);
+        }
+    </style>
+</head>
+<body class="min-h-screen p-4 pb-20">
+
+    <div id="feedback-container"></div>
+
+    <nav class="flex justify-between items-center max-w-4xl mx-auto mb-8">
+        <div class="flex items-center space-x-3 cursor-pointer" onclick="showView('main-menu')">
+            <div class="w-10 h-10 bg-white border-2 border-[#4a332d] rounded-lg flex items-center justify-center font-black text-[#4a332d]">K</div>
+            <h1 class="text-xl font-black uppercase tracking-tighter">KIKA KANJI</h1>
+        </div>
+        <button id="theme-toggle" onclick="toggleTheme()" class="w-10 h-10 kika-card flex items-center justify-center text-xl bg-white">☀️</button>
+    </nav>
+
+    <main class="max-w-xl mx-auto">
+        
+        <!-- MAIN MENU -->
+        <div id="main-menu" class="view space-y-4">
+            <div class="kika-card p-8 text-center mb-6">
+                <h2 class="text-3xl font-black">Selamat Belajar!</h2>
+                <p class="font-bold opacity-80 italic text-sm mt-2 text-muted">"Asah Kemampuan dan Belajar Kanji N5 jadi lebih mudah"</p>
+            </div>
+
+            <div class="grid grid-cols-1 gap-4">
+                <button onclick="showTimeSelector()" class="kika-btn pink-card p-6 rounded-2xl flex items-center justify-between">
+                    <span class="text-xl">🎯 MULAI KUIS</span>
+                    <span class="text-2xl">→</span>
+                </button>
+                <button onclick="startFlashcards()" class="kika-btn bg-orange-300 p-6 rounded-2xl flex items-center justify-between dark:bg-orange-500">
+                    <span class="text-xl">🎴 FLASHCARDS</span>
+                    <span class="text-2xl">→</span>
+                </button>
+                <button onclick="showView('kanji-grid')" class="kika-btn white-card p-6 rounded-2xl flex items-center justify-between">
+                    <span class="text-xl">📚 KOLEKSI KANJI</span>
+                    <span class="text-2xl">→</span>
+                </button>
+                <button onclick="showHistory()" class="kika-btn bg-yellow-300 p-6 rounded-2xl flex items-center justify-between dark:bg-yellow-600">
+                    <span class="text-xl">📜 RIWAYAT</span>
+                    <span class="text-2xl">→</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- TIME SELECTOR -->
+        <div id="time-selector" class="view hidden space-y-6">
+            <div class="kika-card p-8 text-center">
+                <h2 class="text-2xl font-black mb-6">Pilih Waktu Kuis</h2>
+                <div class="grid grid-cols-1 gap-4">
+                    <button onclick="prepareQuiz(10)" class="kika-btn pink-card p-4 rounded-xl text-lg">⏱️ 10 MENIT</button>
+                    <button onclick="prepareQuiz(5)" class="kika-btn pink-card p-4 rounded-xl text-lg">⏱️ 5 MENIT</button>
+                    <button onclick="prepareQuiz(3)" class="kika-btn pink-card p-4 rounded-xl text-lg">⏱️ 3 MENIT</button>
+                </div>
+                <button onclick="showView('main-menu')" class="mt-6 text-sm font-bold underline">Batal</button>
+            </div>
+        </div>
+
+        <!-- QUIZ VIEW -->
+        <div id="quiz-view" class="view hidden space-y-6">
+            <div class="flex justify-between items-center px-2 font-black text-[10px] uppercase">
+                <div id="quiz-timer" class="bg-red-400 text-white px-3 py-1 rounded-full border-2 border-black">Sisa: 00:00</div>
+                <div id="quiz-progress" class="bg-blue-400 text-white px-3 py-1 rounded-full border-2 border-black">Soal: 1/10</div>
+                <div id="quiz-score-display" class="text-xs">Benar: 0</div>
+            </div>
+            <div class="kika-card p-6 text-center relative">
+                <div id="q-instruction" class="text-xs font-black opacity-60 uppercase mb-4 tracking-tighter">Tebak arti kanji ini</div>
+                <div id="q-display" class="kanji-font text-8xl font-black mb-8 min-h-[140px] flex items-center justify-center"></div>
+                <div id="q-options" class="grid grid-cols-1 gap-3"></div>
+            </div>
+        </div>
+
+        <!-- FLASHCARDS VIEW -->
+        <div id="flashcard-view" class="view hidden space-y-6">
+            <div class="flex items-center justify-between">
+                <button onclick="showView('main-menu')" class="text-xs font-black uppercase">← Selesai</button>
+                <div id="fc-counter" class="text-xs font-black">1 / 60</div>
+            </div>
+            
+            <div class="flip-card" id="fc-card" onclick="this.classList.toggle('flipped')">
+                <div class="flip-card-inner">
+                    <div class="flip-card-front">
+                        <span id="fc-kanji" class="kanji-font text-9xl font-black">一</span>
+                        <span class="text-[10px] uppercase mt-4 opacity-40 font-black">Ketuk untuk melihat arti</span>
+                    </div>
+                    <div class="flip-card-back p-8">
+                        <div id="fc-meaning" class="text-4xl font-black mb-4">Satu</div>
+                        <div class="text-left w-full space-y-2 bg-black/10 p-4 rounded-xl">
+                            <p class="text-xs font-bold">Onyomi: <span id="fc-onyomi" class="font-black">ICHI</span></p>
+                            <p class="text-xs font-bold">Kunyomi: <span id="fc-kunyomi" class="font-black">hito</span></p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-4">
+                <button onclick="prevFC()" class="kika-btn white-card p-4 rounded-xl font-black">SEBELUMNYA</button>
+                <button onclick="nextFC()" class="kika-btn pink-card p-4 rounded-xl font-black">LANJUT</button>
+            </div>
+        </div>
+
+        <!-- KANJI LIST GRID -->
+        <div id="kanji-grid" class="view hidden space-y-6">
+            <button onclick="showView('main-menu')" class="text-xs font-black uppercase mb-4">← Kembali</button>
+            <div id="grid-container" class="grid grid-cols-3 gap-3"></div>
+        </div>
+
+        <!-- KANJI SWIPE DETAIL (SINGLE VIEW) -->
+        <div id="kanji-swipe-view" class="view hidden space-y-6">
+            <div class="flex items-center justify-between">
+                <button onclick="showView('kanji-grid')" class="text-xs font-black uppercase">← Kembali ke Grid</button>
+            </div>
+
+            <div class="kika-card p-10 text-center">
+                <div id="swipe-kanji" class="kanji-font text-9xl font-black mb-6"></div>
+                <div id="swipe-meaning" class="text-4xl font-black text-pink-500 mb-8 uppercase tracking-tighter dark:text-pink-300"></div>
+                
+                <div class="grid grid-cols-2 gap-4 text-left">
+                    <div class="bg-pink-50 p-4 rounded-2xl border-2 border-pink-100 dark:bg-pink-900/20 dark:border-pink-800">
+                        <div class="text-[10px] font-black opacity-50 uppercase">Onyomi</div>
+                        <div id="swipe-onyomi" class="font-black text-lg"></div>
+                    </div>
+                    <div class="bg-blue-50 p-4 rounded-2xl border-2 border-blue-100 dark:bg-blue-900/20 dark:border-blue-800">
+                        <div class="text-[10px] font-black opacity-50 uppercase">Kunyomi</div>
+                        <div id="swipe-kunyomi" class="font-black text-lg"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex gap-4">
+                <button onclick="navigateSwipe(-1)" class="kika-btn flex-1 white-card p-5 rounded-2xl font-black">PREV</button>
+                <button onclick="navigateSwipe(1)" class="kika-btn flex-1 pink-card p-5 rounded-2xl font-black">NEXT</button>
+            </div>
+        </div>
+
+        <!-- HISTORY VIEW -->
+        <div id="history-view" class="view hidden space-y-6">
+            <div class="flex items-center justify-between">
+                <button onclick="showView('main-menu')" class="text-xs font-black uppercase">← Kembali</button>
+                <button onclick="clearHistory()" class="text-[10px] font-black opacity-50 underline">HAPUS SEMUA</button>
+            </div>
+            <h2 class="text-xl font-black">Riwayat Kuis</h2>
+            <div id="history-list" class="space-y-4"></div>
+        </div>
+
+    </main>
+
+    <script>
+        const KANJI_DATA = [
+            {k: "一", a: "Satu", on: "ICHI", kun: "hito"}, {k: "二", a: "Dua", on: "NI", kun: "futa"},
+            {k: "三", a: "Tiga", on: "SAN", kun: "mit"}, {k: "四", a: "Empat", on: "SHI", kun: "yon"},
+            {k: "五", a: "Lima", on: "GO", kun: "itsu"}, {k: "六", a: "Enam", on: "ROKU", kun: "mut"},
+            {k: "七", a: "Tujuh", on: "SHICHI", kun: "nana"}, {k: "八", a: "Delapan", on: "HACHI", kun: "yat"},
+            {k: "九", a: "Sembilan", on: "KYUU", kun: "kokono"}, {k: "十", a: "Sepuluh", on: "JUU", kun: "too"},
+            {k: "日", a: "Matahari", on: "NICHI", kun: "hi"}, {k: "月", a: "Bulan", on: "GETSU", kun: "tsuki"},
+            {k: "火", a: "Api", on: "KA", kun: "hi"}, {k: "水", a: "Air", on: "SUI", kun: "mizu"},
+            {k: "木", a: "Pohon", on: "MOKU", kun: "ki"}, {k: "金", a: "Emas/Uang", on: "KIN", kun: "kane"},
+            {k: "土", a: "Tanah", on: "DO", kun: "tsuchi"}, {k: "人", a: "Orang", on: "JIN", kun: "hito"},
+            {k: "子", a: "Anak", on: "SHI", kun: "ko"}, {k: "女", a: "Wanita", on: "JO", kun: "onna"},
+            {k: "男", a: "Pria", on: "DAN", kun: "otoko"}, {k: "大", a: "Besar", on: "DAI", kun: "oo"},
+            {k: "小", a: "Kecil", on: "SHOU", kun: "chi"}, {k: "中", a: "Tengah", on: "CHUU", kun: "naka"},
+            {k: "山", a: "Gunung", on: "SAN", kun: "yama"}, {k: "川", a: "Sungai", on: "SEN", kun: "kawa"},
+            {k: "本", a: "Buku", on: "HON", kun: "moto"}, {k: "年", a: "Tahun", on: "NEN", kun: "toshi"},
+            {k: "时", a: "Waktu", on: "JI", kun: "toki"}, {k: "分", a: "Menit", on: "BUN", kun: "wa"},
+            {k: "上", a: "Atas", on: "JOU", kun: "ue"}, {k: "下", a: "Bawah", on: "KA", kun: "shita"},
+            {k: "左", a: "Kiri", on: "SA", kun: "hidari"}, {k: "右", a: "Kanan", on: "UU", kun: "migi"},
+            {k: "先", a: "Dulu", on: "SEN", kun: "saki"}, {k: "生", a: "Hidup", on: "SEI", kun: "nama"},
+            {k: "学", a: "Belajar", on: "GAKU", kun: "mana"}, {k: "校", a: "Sekolah", on: "KOU", kun: "-"},
+            {k: "名", a: "Nama", on: "MEI", kun: "na"}, {k: "前", a: "Depan", on: "ZEN", kun: "mae"},
+            {k: "后", a: "Belakang", on: "GO", kun: "ushiro"}, {k: "见", a: "Lihat", on: "KEN", kun: "mi"},
+            {k: "闻", a: "Dengar", on: "BUN", kun: "ki"}, {k: "书", a: "Tulis", on: "SHO", kun: "ka"},
+            {k: "读", a: "Baca", on: "DOKU", kun: "yo"}, {k: "话", a: "Bicara", on: "WA", kun: "hana"},
+            {k: "买", a: "Beli", on: "BAI", kun: "ka"}, {k: "食", a: "Makan", on: "SHOKU", kun: "ta"},
+            {k: "饮", a: "Minum", on: "IN", kun: "no"}, {k: "行", a: "Pergi", on: "KOU", kun: "i"},
+            {k: "来", a: "Datang", on: "RAI", kun: "ku"}, {k: "出", a: "Keluar", on: "SHUTSU", kun: "de"},
+            {k: "入", a: "Masuk", on: "NYUU", kun: "hai"}, {k: "白", a: "Putih", on: "HAKU", kun: "shiro"},
+            {k: "赤", a: "Merah", on: "SEKI", kun: "aka"}, {k: "青", a: "Biru", on: "SEI", kun: "ao"},
+            {k: "天", a: "Langit", on: "TEN", kun: "ama"}, {k: "雨", a: "Hujan", on: "U", kun: "ame"},
+            {k: "气", a: "Energi", on: "KI", kun: "-"}, {k: "何", a: "Apa", on: "KA", kun: "nani"}
+        ];
+
+        let state = {
+            view: 'main-menu',
+            currentKanjiIdx: 0,
+            fcIdx: 0,
+            quiz: { 
+                timer: null, 
+                seconds: 0, 
+                score: 0, 
+                answers: [], 
+                currentIdx: 0, 
+                questionSet: [] 
+            }
+        };
+
+        function showView(v) {
+            document.querySelectorAll('.view').forEach(el => el.classList.add('hidden'));
+            document.getElementById(v).classList.remove('hidden');
+            state.view = v;
+            if(v === 'kanji-grid') renderGrid();
+        }
+
+        function toggleTheme() {
+            document.body.classList.toggle('dark');
+            const btn = document.getElementById('theme-toggle');
+            btn.innerText = document.body.classList.contains('dark') ? '🌙' : '☀️';
+        }
+
+        function showTimeSelector() {
+            showView('time-selector');
+        }
+
+        // --- FLASHCARDS LOGIC ---
+        function startFlashcards() {
+            state.fcIdx = 0;
+            showView('flashcard-view');
+            updateFlashcard();
+        }
+
+        function updateFlashcard() {
+            const card = document.getElementById('fc-card');
+            card.classList.remove('flipped');
+            const item = KANJI_DATA[state.fcIdx];
+            
+            document.getElementById('fc-kanji').innerText = item.k;
+            document.getElementById('fc-meaning').innerText = item.a;
+            document.getElementById('fc-onyomi').innerText = item.on;
+            document.getElementById('fc-kunyomi').innerText = item.kun;
+            document.getElementById('fc-counter').innerText = `${state.fcIdx + 1} / ${KANJI_DATA.length}`;
+        }
+
+        function nextFC() {
+            if(state.fcIdx < KANJI_DATA.length - 1) {
+                state.fcIdx++;
+                updateFlashcard();
+            }
+        }
+
+        function prevFC() {
+            if(state.fcIdx > 0) {
+                state.fcIdx--;
+                updateFlashcard();
+            }
+        }
+
+        // --- SWIPE / SINGLE KANJI VIEW LOGIC ---
+        function openKanjiDetail(idx) {
+            state.currentKanjiIdx = idx;
+            showView('kanji-swipe-view');
+            updateSwipeView();
+        }
+
+        function updateSwipeView() {
+            const item = KANJI_DATA[state.currentKanjiIdx];
+            document.getElementById('swipe-kanji').innerText = item.k;
+            document.getElementById('swipe-meaning').innerText = item.a;
+            document.getElementById('swipe-onyomi').innerText = item.on;
+            document.getElementById('swipe-kunyomi').innerText = item.kun;
+        }
+
+        function navigateSwipe(dir) {
+            let newIdx = state.currentKanjiIdx + dir;
+            if(newIdx >= 0 && newIdx < KANJI_DATA.length) {
+                state.currentKanjiIdx = newIdx;
+                updateSwipeView();
+            }
+        }
+
+        // --- QUIZ LOGIC ---
+        function prepareQuiz(mins) {
+            const shuffled = [...KANJI_DATA].sort(() => 0.5 - Math.random());
+            const selection = shuffled.slice(0, 10);
+            
+            state.quiz = {
+                seconds: mins * 60,
+                score: 0,
+                answers: [],
+                currentIdx: 0,
+                questionSet: selection,
+                timer: setInterval(updateTimer, 1000)
+            };
+            
+            showView('quiz-view');
+            renderQuestion();
+        }
+
+        function updateTimer() {
+            state.quiz.seconds--;
+            const m = Math.floor(state.quiz.seconds / 60);
+            const s = state.quiz.seconds % 60;
+            const timerEl = document.getElementById('quiz-timer');
+            if(timerEl) timerEl.innerText = `Sisa: ${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+            if(state.quiz.seconds <= 0) endQuiz();
+        }
+
+        function renderQuestion() {
+            if(state.quiz.currentIdx >= 10) {
+                endQuiz();
+                return;
+            }
+
+            const currentKanji = state.quiz.questionSet[state.quiz.currentIdx];
+            const type = Math.floor(Math.random() * 3); 
+            
+            const instructionEl = document.getElementById('q-instruction');
+            const displayEl = document.getElementById('q-display');
+            const optionsGrid = document.getElementById('q-options');
+            document.getElementById('quiz-progress').innerText = `Soal: ${state.quiz.currentIdx + 1}/10`;
+            document.getElementById('quiz-score-display').innerText = `Benar: ${state.quiz.score}`;
+
+            let correctOption = "";
+            let wrongPool = [];
+            let questionLabel = "";
+
+            if (type === 0) {
+                questionLabel = "Apa ARTI dari Kanji ini?";
+                correctOption = currentKanji.a;
+                wrongPool = KANJI_DATA.filter(k => k.a !== correctOption).map(k => k.a);
+                displayEl.innerText = currentKanji.k;
+            } else if (type === 1) {
+                questionLabel = "Apa CARA BACA Kanji ini?";
+                correctOption = (currentKanji.kun !== '-' && Math.random() > 0.5) ? currentKanji.kun : currentKanji.on;
+                wrongPool = KANJI_DATA.flatMap(k => [k.on, k.kun]).filter(v => v !== '-' && v !== correctOption);
+                displayEl.innerText = currentKanji.k;
+            } else {
+                questionLabel = `Pilih KANJI yang berarti "${currentKanji.a}"`;
+                correctOption = currentKanji.k;
+                wrongPool = KANJI_DATA.filter(k => k.k !== correctOption).map(k => k.k);
+                displayEl.innerText = "❓";
+            }
+
+            instructionEl.innerText = questionLabel;
+
+            let options = [correctOption];
+            while(options.length < 4) {
+                let rand = wrongPool[Math.floor(Math.random() * wrongPool.length)];
+                if(!options.includes(rand)) options.push(rand);
+            }
+            options.sort(() => Math.random() - 0.5);
+
+            optionsGrid.innerHTML = '';
+            options.forEach(opt => {
+                const b = document.createElement('button');
+                b.className = `kika-btn white-card p-4 rounded-xl text-lg hover:opacity-80 ${type === 2 ? 'kanji-font text-2xl' : ''}`;
+                b.innerText = opt;
+                b.onclick = () => checkAnswer(opt, correctOption, currentKanji, questionLabel);
+                optionsGrid.appendChild(b);
+            });
+        }
+
+        function checkAnswer(chosen, correct, kanjiObj, questionText) {
+            const isCorrect = chosen === correct;
+            if(isCorrect) state.quiz.score++;
+            
+            state.quiz.answers.push({ 
+                kanji: kanjiObj.k, 
+                meaning: kanjiObj.a,
+                onyomi: kanjiObj.on,
+                kunyomi: kanjiObj.kun,
+                question: questionText,
+                userAnswer: chosen,
+                correctAnswer: correct,
+                isCorrect: isCorrect 
+            });
+            
+            showFeedback(isCorrect);
+            state.quiz.currentIdx++;
+            renderQuestion();
+        }
+
+        function showFeedback(isCorrect) {
+            const div = document.createElement('div');
+            div.className = `feedback-pop font-black text-4xl px-8 py-4 rounded-3xl border-4 border-black shadow-[4px_4px_0px_black] ${isCorrect ? 'bg-green-400' : 'bg-red-400'}`;
+            div.innerText = isCorrect ? "BENAR! ✨" : "SALAH! 💔";
+            document.getElementById('feedback-container').appendChild(div);
+            setTimeout(() => div.remove(), 800);
+        }
+
+        function endQuiz() {
+            clearInterval(state.quiz.timer);
+            const history = JSON.parse(localStorage.getItem('kika_history_pro') || '[]');
+            history.unshift({
+                id: Date.now(),
+                date: new Date().toLocaleString('id-ID'),
+                score: state.quiz.score,
+                details: state.quiz.answers
+            });
+            localStorage.setItem('kika_history_pro', JSON.stringify(history.slice(0, 10)));
+            showHistory();
+        }
+
+        function showHistory() {
+            showView('history-view');
+            const history = JSON.parse(localStorage.getItem('kika_history_pro') || '[]');
+            const list = document.getElementById('history-list');
+            
+            if(history.length === 0) {
+                list.innerHTML = `<div class="p-8 text-center opacity-40 italic">Belum ada riwayat kuis.</div>`;
+                return;
+            }
+
+            list.innerHTML = history.map(session => `
+                <div class="kika-card p-4 bg-white text-[#4a332d] dark:bg-[#2d1b18] dark:text-white">
+                    <div class="flex justify-between items-center border-b-2 border-dashed border-black/20 pb-2 mb-4">
+                        <span class="text-[10px] font-black opacity-60">${session.date}</span>
+                        <span class="font-black text-green-600 dark:text-green-400">Skor: ${session.score}/10</span>
+                    </div>
+                    <div class="space-y-3">
+                        ${session.details.map((d, i) => `
+                            <div class="p-3 rounded-xl border-2 ${d.isCorrect ? 'bg-green-50 border-green-200 dark:bg-green-900/10' : 'bg-red-50 border-red-200 dark:bg-red-900/10'}">
+                                <div class="flex items-start gap-3">
+                                    <div class="kanji-font text-3xl font-black bg-white dark:bg-[#3d2b27] w-12 h-12 flex items-center justify-center rounded-lg border-2 border-current">${d.kanji}</div>
+                                    <div class="flex-1 text-[#4a332d] dark:text-white">
+                                        <div class="text-[10px] font-black uppercase opacity-60">${d.question}</div>
+                                        <div class="text-xs">
+                                            Jawaban: <span class="font-bold ${d.isCorrect ? 'text-green-600' : 'text-red-600'}">${d.userAnswer}</span>
+                                            ${!d.isCorrect ? `<br>Seharusnya: <span class="font-bold text-green-600">${d.correctAnswer}</span>` : ''}
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function clearHistory() {
+            if(confirm("Hapus semua riwayat kuis?")) {
+                localStorage.removeItem('kika_history_pro');
+                showHistory();
+            }
+        }
+
+        function renderGrid() {
+            const container = document.getElementById('grid-container');
+            container.innerHTML = KANJI_DATA.map((item, index) => `
+                <div onclick="openKanjiDetail(${index})" class="kika-card pink-card p-3 text-center cursor-pointer transition transform hover:scale-105 active:scale-95">
+                    <div class="kanji-font text-2xl font-black">${item.k}</div>
+                    <div class="text-[9px] font-bold uppercase truncate">${item.a}</div>
+                </div>
+            `).join('');
+        }
+    </script>
+</body>
+</html>
